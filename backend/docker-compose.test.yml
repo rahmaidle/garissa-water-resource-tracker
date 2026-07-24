@@ -1,0 +1,30 @@
+version: '3.9'
+
+# Spins up a throwaway PostgreSQL instance for the integration test suite
+# (tests/integration/*.integration.test.js). These are skipped by default —
+# see the header comment in those files for the full run instructions.
+#
+# Usage:
+#   docker compose -f docker-compose.test.yml up -d
+#   DB_NAME=gwrt_test_db npm run migrate
+#   DB_NAME=gwrt_test_db npm run seed
+#   RUN_INTEGRATION_TESTS=true DB_NAME=gwrt_test_db npm test -- integration
+#   docker compose -f docker-compose.test.yml down -v   # tear down when done
+
+services:
+  postgres-test:
+    image: postgres:16-alpine
+    container_name: gwrt_postgres_test
+    environment:
+      POSTGRES_DB: gwrt_test_db
+      POSTGRES_USER: gwrt_user
+      POSTGRES_PASSWORD: change_me
+    ports:
+      - '5432:5432'
+    tmpfs:
+      - /var/lib/postgresql/data # ephemeral: fully reset every time the container restarts
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U gwrt_user -d gwrt_test_db']
+      interval: 5s
+      timeout: 5s
+      retries: 5

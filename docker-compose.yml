@@ -1,0 +1,58 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gwrt_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gwrt_db
+      POSTGRES_USER: gwrt_user
+      POSTGRES_PASSWORD: change_me
+    ports:
+      - '5432:5432'
+    volumes:
+      - gwrt_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U gwrt_user -d gwrt_db']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: gwrt_backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: gwrt_db
+      DB_USER: gwrt_user
+      DB_PASSWORD: change_me
+      JWT_SECRET: change_this_to_a_long_random_string
+      JWT_EXPIRES_IN: 1d
+      JWT_REFRESH_SECRET: change_this_too
+      JWT_REFRESH_EXPIRES_IN: 7d
+      CLIENT_URL: http://localhost:5173
+    ports:
+      - '5000:5000'
+    volumes:
+      - gwrt_uploads:/app/src/uploads
+
+  frontend:
+    build: ./frontend
+    container_name: gwrt_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - '5173:80'
+
+volumes:
+  gwrt_pgdata:
+  gwrt_uploads:
